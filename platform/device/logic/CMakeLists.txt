@@ -176,3 +176,18 @@ if(CMAKE_CROSSCOMPILING)
         PRIVATE echo_options
     )
 endif()
+
+if(CMAKE_CROSSCOMPILING)
+    set_source_files_properties(
+        fat.c
+        jack_sense.c
+        key_ladder.c
+        key_scanner.c
+        stall_watch.c
+        usb_fallback.c
+        vbus_debounce.c
+        wav_source.c
+        wheel_decoder.c
+        PROPERTIES COMPILE_OPTIONS -Os
+    )
+endif()

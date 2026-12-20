@@ -10,6 +10,7 @@ add_library(echo_app STATIC
     frame_overlay.c
     interface_files.c
     home_art.c
+    row_menu.c
     settings_screens.c
     theme_assets.c
     theme_store.c

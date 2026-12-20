@@ -20,7 +20,7 @@ enum {
     BROWSE_LABEL_CAPACITY = 128,
     BROWSE_DETAIL_CAPACITY = 16,
     BROWSE_TITLE_CAPACITY = 96,
-    SONG_ACTION_COUNT = 2
+    ROW_MENU_ITEMS = 5
 };
 
 typedef struct BrowseRowStamp {
@@ -72,13 +72,27 @@ typedef struct BrowsePoolConfig {
     void *flow_context;
 } BrowsePoolConfig;
 
-typedef struct SongActions {
+typedef struct RowMenu {
     MenuScreen menu;
-    MenuItem items[SONG_ACTION_COUNT];
-    uint16_t track;
+    MenuItem items[ROW_MENU_ITEMS];
+    BrowsePool *pool;
+    BrowseQuery parent;
+    BrowseItem item;
+    int level;
     uint32_t now_ms;
+    uint16_t album;
+    uint16_t artist;
+    LibrarySection artist_section;
+    uint16_t tracks[UP_NEXT_CAPACITY + 1];
     char title[BROWSE_LABEL_CAPACITY];
-} SongActions;
+} RowMenu;
+
+typedef struct BrowseRowTarget {
+    BrowseQuery parent;
+    BrowseItem item;
+    int level;
+    SpokenKind shelf;
+} BrowseRowTarget;
 
 struct BrowsePool {
     BrowsePoolConfig config;
@@ -90,10 +104,11 @@ struct BrowsePool {
     bool favorites_collected;
     bool favorite_folders;
     uint32_t favorites_revision;
-    SongActions song_actions;
+    RowMenu row_menu;
 };
 
 void browse_pool_init(BrowsePool *pool, BrowsePoolConfig config);
+ScreenAction browse_row_menu(BrowsePool *pool, BrowseRowTarget target, uint32_t now_ms);
 Screen *browse_pool_open(BrowsePool *pool, int level, BrowseQuery query);
 Screen *browse_pool_open_favorites(BrowsePool *pool, int level);
 Screen *browse_pool_open_shelf(BrowsePool *pool, int level, SpokenKind shelf);

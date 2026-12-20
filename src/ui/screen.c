@@ -12,6 +12,11 @@ ScreenAction screen_action_push(Screen *target)
     return (ScreenAction){.type = SCREEN_ACTION_PUSH, .target = target};
 }
 
+ScreenAction screen_action_replace(Screen *target)
+{
+    return (ScreenAction){.type = SCREEN_ACTION_REPLACE, .target = target};
+}
+
 ScreenAction screen_action_pop(void)
 {
     return (ScreenAction){.type = SCREEN_ACTION_POP, .target = NULL};

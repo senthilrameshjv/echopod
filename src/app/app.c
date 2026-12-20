@@ -575,7 +575,8 @@ static void dispatch_to_screen(KeyEvent event, uint32_t now_ms)
                               : screen->handle_key(screen->context, event, now_ms);
     if (screen_stack_apply(&app.stack, action, now_ms)) {
         use_screen_key_behaviors();
-        start_slide(screen, depth_before, hal_clock_milliseconds());
+        start_slide(screen, depth_before - (action.type == SCREEN_ACTION_REPLACE),
+                    hal_clock_milliseconds());
     }
 }
 

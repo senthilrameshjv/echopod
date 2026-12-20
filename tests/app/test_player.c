@@ -505,6 +505,41 @@ static void a_full_up_next_refuses_more(void)
     CHECK_EQUAL(PLAYER_UP_NEXT_FULL, player_play_next(started, ARMY_OF_ME));
 }
 
+static void a_queued_list_plays_next_in_its_own_order(void)
+{
+    Player *started = playing(0);
+    player_add_to_up_next(started, HELP);
+    const uint16_t list[] = {ARMY_OF_ME, SHOOT_TO_THRILL};
+    CHECK_EQUAL(PLAYER_UP_NEXT_ADDED, player_queue_tracks(started, list, 2, true));
+    CHECK_EQUAL(3, started->up_next.count);
+    CHECK_EQUAL(ARMY_OF_ME, started->up_next.tracks[0]);
+    CHECK_EQUAL(SHOOT_TO_THRILL, started->up_next.tracks[1]);
+    CHECK_EQUAL(HELP, started->up_next.tracks[2]);
+    CHECK(path_is(fake_hal_audio_queued_path(), ARMY_OF_ME_PATH));
+}
+
+static void a_list_that_does_not_fit_fills_up_next_and_says_so(void)
+{
+    Player *started = playing(0);
+    for (int index = 0; index < UP_NEXT_CAPACITY - 1; index++) {
+        player_add_to_up_next(started, HELP);
+    }
+    const uint16_t list[] = {ARMY_OF_ME, SHOOT_TO_THRILL};
+    CHECK_EQUAL(PLAYER_UP_NEXT_FULL, player_queue_tracks(started, list, 2, false));
+    CHECK_EQUAL(UP_NEXT_CAPACITY, started->up_next.count);
+    CHECK_EQUAL(ARMY_OF_ME, started->up_next.tracks[UP_NEXT_CAPACITY - 1]);
+}
+
+static void a_queued_list_with_nothing_playing_starts_its_first_song(void)
+{
+    Player *idle = fresh_player();
+    const uint16_t list[] = {ARMY_OF_ME, HELP};
+    CHECK_EQUAL(PLAYER_UP_NEXT_STARTED, player_queue_tracks(idle, list, 2, false));
+    CHECK(path_is(fake_hal_audio_playing_path(), ARMY_OF_ME_PATH));
+    CHECK(path_is(fake_hal_audio_queued_path(), HELP_PATH));
+    CHECK_EQUAL(1, idle->up_next.count);
+}
+
 static void a_new_list_keeps_up_next(void)
 {
     Player *started = playing(0);
@@ -677,6 +712,9 @@ int main(void)
         TEST_CASE(skipping_back_from_an_added_song_returns_to_the_list),
         TEST_CASE(adding_with_nothing_playing_starts_the_song),
         TEST_CASE(a_full_up_next_refuses_more),
+        TEST_CASE(a_queued_list_plays_next_in_its_own_order),
+        TEST_CASE(a_list_that_does_not_fit_fills_up_next_and_says_so),
+        TEST_CASE(a_queued_list_with_nothing_playing_starts_its_first_song),
         TEST_CASE(a_new_list_keeps_up_next),
         TEST_CASE(repeat_one_repeats_an_added_song),
         TEST_CASE(jumping_to_an_added_song_skips_the_ones_before_it),

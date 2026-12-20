@@ -221,6 +221,14 @@ static void hold_back(void)
     hold(KEY_BACK);
 }
 
+static void move_down(int rows);
+
+static void choose_favorite(void)
+{
+    move_down(2);
+    tap(KEY_PLAY);
+}
+
 static void wait_ms(uint32_t duration_ms)
 {
     now_ms += duration_ms;
@@ -1774,6 +1782,7 @@ static void open_albums_and_hold_the_first(void)
 {
     open_music_entry(MUSIC_ALBUMS_INDEX);
     hold(KEY_PLAY);
+    choose_favorite();
 }
 
 static void open_first_album(void)
@@ -1874,9 +1883,47 @@ static void holding_play_in_favorites_removes_the_album(void)
     move_down(MUSIC_FAVORITES_INDEX - MUSIC_ALBUMS_INDEX);
     tap(KEY_PLAY);
     hold(KEY_PLAY);
+    choose_favorite();
     CHECK(toast_is("Removed from Favorites"));
     tap(KEY_PLAY);
     CHECK(title_is("Favorites"));
+}
+
+static void holding_play_on_an_album_can_queue_all_its_songs(void)
+{
+    start_app_with_library();
+    open_music_entry(MUSIC_ALBUMS_INDEX);
+    hold(KEY_PLAY);
+    CHECK(title_is("Back In Black"));
+    move_down(1);
+    tap(KEY_PLAY);
+    CHECK(title_is("Albums"));
+    CHECK(app_player_status().has_track);
+    CHECK(playing_path_is(HELLS_BELLS_PATH));
+}
+
+static void the_album_menu_goes_to_the_album_and_back_leaves_the_menu_behind(void)
+{
+    start_app_with_library();
+    open_music_entry(MUSIC_ALBUMS_INDEX);
+    hold(KEY_PLAY);
+    move_down(3);
+    tap(KEY_PLAY);
+    CHECK(title_is("Back In Black"));
+    tap(KEY_BACK);
+    CHECK(title_is("Albums"));
+}
+
+static void the_album_menu_goes_to_its_artist(void)
+{
+    start_app_with_library();
+    open_music_entry(MUSIC_ALBUMS_INDEX);
+    hold(KEY_PLAY);
+    move_down(4);
+    tap(KEY_PLAY);
+    CHECK(title_is("AC/DC"));
+    tap(KEY_BACK);
+    CHECK(title_is("Albums"));
 }
 
 static void favorites_survive_a_restart(void)
@@ -1901,6 +1948,7 @@ static void open_folders_and_hold_the_first(void)
 {
     open_music_entry(MUSIC_FOLDERS_INDEX);
     hold(KEY_PLAY);
+    choose_favorite();
 }
 
 static void holding_play_on_a_folder_adds_it_to_playlists(void)
@@ -1934,6 +1982,7 @@ static void holding_play_on_a_folder_in_playlists_removes_it(void)
     move_down(MUSIC_PLAYLISTS_INDEX - MUSIC_FOLDERS_INDEX);
     tap(KEY_PLAY);
     hold(KEY_PLAY);
+    choose_favorite();
     CHECK(toast_is("Removed from Playlists"));
     tap(KEY_PLAY);
     CHECK(title_is("Road Trip"));
@@ -2062,6 +2111,7 @@ static void holding_play_in_cover_flow_toggles_a_favorite(void)
     start_app_with_library();
     open_music_entry(MUSIC_COVER_FLOW_INDEX);
     hold(KEY_PLAY);
+    choose_favorite();
     CHECK(toast_is("Added to Favorites"));
     CHECK(title_is("Cover Flow"));
 }
@@ -2119,6 +2169,7 @@ static void holding_play_in_folder_cover_flow_adds_the_folder_to_playlists(void)
     start_with_folder_flows();
     open_music_entry(MUSIC_FOLDERS_INDEX);
     hold(KEY_PLAY);
+    choose_favorite();
     CHECK(title_is("Cover Flow"));
     CHECK(toast_is("Added to Playlists"));
     tap(KEY_BACK);
@@ -4440,6 +4491,9 @@ int main(void)
         TEST_CASE(add_to_up_next_from_a_list_queues_the_song),
         TEST_CASE(play_next_with_nothing_playing_starts_the_song),
         TEST_CASE(holding_play_in_favorites_removes_the_album),
+        TEST_CASE(holding_play_on_an_album_can_queue_all_its_songs),
+        TEST_CASE(the_album_menu_goes_to_the_album_and_back_leaves_the_menu_behind),
+        TEST_CASE(the_album_menu_goes_to_its_artist),
         TEST_CASE(favorites_survive_a_restart),
         TEST_CASE(a_toast_disappears_after_a_while),
         TEST_CASE(playlists_open_from_the_music_menu),

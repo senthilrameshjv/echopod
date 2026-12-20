@@ -647,6 +647,27 @@ static ScreenAction toggle_favorite(CoverFlowScreen *flow)
     return screen_action_none();
 }
 
+static ScreenAction open_row_menu(CoverFlowScreen *flow)
+{
+    BrowsePool *pool = flow->config.browse;
+    if (pool == NULL || pool->config.player == NULL) {
+        return toggle_favorite(flow);
+    }
+    CoverFlowTile tile;
+    bool folders = flow->order.kind == COVER_FLOW_FOLDERS;
+    if (flow->count == 0 || is_random(flow, flow->target) || !resolve(flow, flow->target, &tile) ||
+        (!folders && tile.album == LIBRARY_NONE)) {
+        return screen_action_none();
+    }
+    BrowseRowTarget target = {.parent = flow->parent,
+                              .item = {.kind = folders ? BROWSE_ITEM_FOLDER : BROWSE_ITEM_ALBUM,
+                                       .group = folders ? LIBRARY_ARTISTS : LIBRARY_ALBUMS,
+                                       .index = folders ? tile.item : tile.album},
+                              .level = flow->album_level,
+                              .shelf = SPOKEN_NONE};
+    return browse_row_menu(pool, target, flow->now_ms);
+}
+
 static ScreenAction handle_key(void *context, KeyEvent event, uint32_t now_ms)
 {
     CoverFlowScreen *flow = context;
@@ -662,7 +683,7 @@ static ScreenAction handle_key(void *context, KeyEvent event, uint32_t now_ms)
     case NAVIGATION_SELECT:
         return open_album(flow);
     case NAVIGATION_OPTIONS:
-        return toggle_favorite(flow);
+        return open_row_menu(flow);
     case NAVIGATION_BACK:
         return leave_folder(flow) ? screen_action_none() : screen_action_pop();
     case NAVIGATION_HOME:

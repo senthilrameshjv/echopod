@@ -542,63 +542,6 @@ static ScreenAction toggle_favorite(void *context, int index)
     return screen_action_none();
 }
 
-static const char *up_next_message(PlayerUpNextResult result, bool next)
-{
-    switch (result) {
-    case PLAYER_UP_NEXT_ADDED:
-        return i18n_text(next ? STR_MENU_PLAYING_NEXT : STR_MENU_ADDED_TO_UP_NEXT);
-    case PLAYER_UP_NEXT_STARTED:
-        return i18n_text(STR_BT_PLAYING);
-    case PLAYER_UP_NEXT_FULL:
-        return i18n_text(STR_MENU_UP_NEXT_FULL);
-    case PLAYER_UP_NEXT_FAILED:
-        break;
-    }
-    return i18n_text(STR_MENU_COULDNT_PLAY);
-}
-
-static ScreenAction queue_song(BrowsePool *pool, bool next)
-{
-    SongActions *actions = &pool->song_actions;
-    Player *player = pool->config.player;
-    PlayerUpNextResult result = next ? player_play_next(player, actions->track)
-                                     : player_add_to_up_next(player, actions->track);
-    if (pool->config.toast != NULL) {
-        toast_show(pool->config.toast, up_next_message(result, next), actions->now_ms);
-    }
-    return screen_action_pop();
-}
-
-static ScreenAction play_song_next(void *context)
-{
-    return queue_song(context, true);
-}
-
-static ScreenAction add_song_to_up_next(void *context)
-{
-    return queue_song(context, false);
-}
-
-static ScreenAction open_song_actions(BrowseScreen *browse, int index, uint16_t track)
-{
-    BrowsePool *pool = browse->pool;
-    SongActions *actions = &pool->song_actions;
-    actions->track = track;
-    actions->now_ms = browse->now_ms;
-    StringBuilder title = string_builder_make(actions->title, sizeof actions->title);
-    string_builder_append(&title, row_label(browse, index));
-    actions->items[0] = (MenuItem){
-        .label = i18n_text(STR_MENU_PLAY_NEXT), .select = play_song_next, .context = pool};
-    actions->items[1] = (MenuItem){.label = i18n_text(STR_MENU_ADD_TO_UP_NEXT),
-                                   .select = add_song_to_up_next,
-                                   .context = pool};
-    MenuConfig config = {.title = actions->title,
-                         .items = actions->items,
-                         .item_count = SONG_ACTION_COUNT,
-                         .theme = pool->config.theme};
-    return screen_action_push(menu_screen_init(&actions->menu, config));
-}
-
 static ScreenAction hold_row(void *context, int index)
 {
     BrowseScreen *browse = context;
@@ -606,11 +549,15 @@ static ScreenAction hold_row(void *context, int index)
     if (!item_at(browse, index, &item)) {
         return screen_action_none();
     }
-    if (browse->pool->config.player != NULL && item.kind == BROWSE_ITEM_TRACK) {
-        return open_song_actions(browse, index, item.index);
-    }
     if (browse->shelf != SPOKEN_NONE && item.kind == BROWSE_ITEM_FOLDER) {
         return open_child(browse, item);
+    }
+    if (browse->pool->config.player != NULL && item.kind != BROWSE_ITEM_GROUP) {
+        BrowseRowTarget target = {.parent = browse->query,
+                                  .item = item,
+                                  .level = browse->level + 1,
+                                  .shelf = browse->shelf};
+        return browse_row_menu(browse->pool, target, browse->now_ms);
     }
     return toggle_favorite(context, index);
 }

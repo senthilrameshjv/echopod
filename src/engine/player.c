@@ -487,36 +487,59 @@ static void finish_track(Player *player, bool failed)
     save_later(player);
 }
 
-static PlayerUpNextResult enqueue(Player *player, uint16_t track, bool next)
+PlayerUpNextResult player_queue_tracks(Player *player, const uint16_t *tracks, uint32_t count,
+                                       bool next)
 {
+    if (count == 0) {
+        return PLAYER_UP_NEXT_FAILED;
+    }
+    PlayerUpNextResult result = PLAYER_UP_NEXT_ADDED;
     if (!player->has_track) {
         player->from_up_next = true;
-        player->track = track;
-        return start_current(player, 0) ? PLAYER_UP_NEXT_STARTED : PLAYER_UP_NEXT_FAILED;
+        player->track = tracks[0];
+        if (!start_current(player, 0)) {
+            return PLAYER_UP_NEXT_FAILED;
+        }
+        if (count == 1) {
+            return PLAYER_UP_NEXT_STARTED;
+        }
+        result = PLAYER_UP_NEXT_STARTED;
+        tracks++;
+        count--;
     }
-    bool added =
-        next ? up_next_play_next(&player->up_next, track) : up_next_add(&player->up_next, track);
-    if (!added) {
+    uint32_t room = (uint32_t)(UP_NEXT_CAPACITY - player->up_next.count);
+    uint32_t added = count < room ? count : room;
+    if (added == 0) {
         return PLAYER_UP_NEXT_FULL;
     }
+    for (uint32_t index = 0; index < added; index++) {
+        if (next) {
+            (void)up_next_play_next(&player->up_next, tracks[added - 1 - index]);
+        } else {
+            (void)up_next_add(&player->up_next, tracks[index]);
+        }
+    }
     if (player->loaded && !queue_upcoming(player) && next &&
-        player->next_source == PLAYER_NEXT_FROM_UP_NEXT) {
-        uint16_t *tracks = player->up_next.tracks;
-        tracks[0] = tracks[1];
-        tracks[1] = track;
+        player->next_source == PLAYER_NEXT_FROM_UP_NEXT && player->up_next.count > added) {
+        uint16_t *queued = player->up_next.tracks;
+        uint16_t committed = queued[added];
+        for (uint32_t index = added; index > 0; index--) {
+            queued[index] = queued[index - 1];
+        }
+        queued[0] = committed;
     }
     save_up_next(player);
-    return PLAYER_UP_NEXT_ADDED;
+    return added < count ? PLAYER_UP_NEXT_FULL : result;
 }
 
 PlayerUpNextResult player_play_next(Player *player, uint16_t track)
 {
-    return enqueue(player, track, true);
+    return player_queue_tracks(player, &track, 1, true);
 }
 
 PlayerUpNextResult player_add_to_up_next(Player *player, uint16_t track)
 {
-    return enqueue(player, track, false);
+    return player_queue_tracks(player, &track, 1, false);
 }
 
 bool player_jump_to_up_next(Player *player, uint16_t index)
